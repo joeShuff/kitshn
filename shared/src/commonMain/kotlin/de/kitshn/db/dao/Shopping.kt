@@ -62,6 +62,12 @@ interface ShoppingDao {
         amount: Double,
     )
 
+    @Query("UPDATE ShoppingItemEntity SET note = :note WHERE id = :id")
+    suspend fun updateNote(id: Int, note: String)
+
+    @Query("UPDATE ShoppingItemEntity SET priority = :priority WHERE id = :id")
+    suspend fun updatePriority(id: Int, priority: String)
+
     @Query("UPDATE ShoppingItemEntity SET unit_id = :unitId WHERE id = :id")
     suspend fun updateUnit(
         id: Int,

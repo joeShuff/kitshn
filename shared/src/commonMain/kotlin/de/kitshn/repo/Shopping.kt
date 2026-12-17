@@ -7,11 +7,14 @@ import de.kitshn.api.tandoor.TandoorRequestsError
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingList
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntry
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryCreatedBy
+import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryPriority
 import de.kitshn.db.entity.ShoppingItemEntity
 import de.kitshn.db.entity.ShoppingListEntryOfflineActions.CHECK
 import de.kitshn.db.entity.ShoppingListEntryOfflineActions.DELETE
 import de.kitshn.db.entity.ShoppingListEntryOfflineActions.UNCHECK
 import de.kitshn.db.entity.ShoppingListEntryOfflineActions.UPDATE_AMOUNT
+import de.kitshn.db.entity.ShoppingListEntryOfflineActions.UPDATE_NOTE
+import de.kitshn.db.entity.ShoppingListEntryOfflineActions.UPDATE_PRIORITY
 import de.kitshn.db.entity.ShoppingListEntryOfflineActions.UPDATE_UNIT
 import de.kitshn.db.entity.ShoppingTransactionEntity
 import de.kitshn.db.entity.toEntity
@@ -31,7 +34,7 @@ private val OFFLINE_CREATED_BY = TandoorShoppingListEntryCreatedBy(
 )
 
 private val TERMINAL_ACTIONS = setOf(CHECK, UNCHECK, DELETE)
-private val FIELD_ACTIONS = setOf(UPDATE_AMOUNT, UPDATE_UNIT)
+private val FIELD_ACTIONS = setOf(UPDATE_AMOUNT, UPDATE_UNIT, UPDATE_NOTE, UPDATE_PRIORITY)
 
 data class TandoorShoppingListEntryCreationRequest(
     val foodName: String,
@@ -42,6 +45,8 @@ data class TandoorShoppingListEntryCreationRequest(
     val listRecipeId: Long? = null,
     val order: Long? = null,
     val checked: Boolean = false,
+    val note: String = "",
+    val priority: String = TandoorShoppingListEntryPriority.NORMAL,
 )
 
 class ShoppingRepo(
@@ -119,6 +124,8 @@ class ShoppingRepo(
                 checked = data.checked,
                 created_by = OFFLINE_CREATED_BY,
                 meal_plan_id = data.mealPlanId,
+                note = data.note.trim(),
+                priority = data.priority,
             )
         ).toInt()
         scheduleSyncPending()
@@ -142,6 +149,24 @@ class ShoppingRepo(
         val unitId = unitName?.takeIf { it.isNotBlank() }?.let { unitRepo.findOrCreate(it).id }
         dao.updateUnit(entryId, unitId)
         dao.insertTransaction(ShoppingTransactionEntity(entryId = entryId, action = UPDATE_UNIT))
+        scheduleSyncPending()
+        return dao.getWithRelationsById(entryId)?.toModel()
+    }
+
+    /** Changes note and/or priority; `null` leaves a field as it is. */
+    suspend fun updateNoteAndPriority(
+        entryId: Int,
+        note: String?,
+        priority: String?
+    ): TandoorShoppingListEntry? {
+        if (note != null) {
+            dao.updateNote(entryId, note.trim())
+            dao.insertTransaction(ShoppingTransactionEntity(entryId = entryId, action = UPDATE_NOTE))
+        }
+        if (priority != null) {
+            dao.updatePriority(entryId, priority)
+            dao.insertTransaction(ShoppingTransactionEntity(entryId = entryId, action = UPDATE_PRIORITY))
+        }
         scheduleSyncPending()
         return dao.getWithRelationsById(entryId)?.toModel()
     }
@@ -200,6 +225,8 @@ class ShoppingRepo(
                     listRecipeId = item.list_recipe,
                     order = item.order,
                     checked = item.checked,
+                    note = item.note,
+                    priority = item.priority?.takeIf { it != TandoorShoppingListEntryPriority.NORMAL },
                 )
             } ?: continue
 
@@ -262,6 +289,8 @@ class ShoppingRepo(
     ): Boolean {
         val dirtyAmount = actions.any { it.action == UPDATE_AMOUNT }
         val dirtyUnit = actions.any { it.action == UPDATE_UNIT }
+        val dirtyNote = actions.any { it.action == UPDATE_NOTE }
+        val dirtyPriority = actions.any { it.action == UPDATE_PRIORITY }
         val row = dao.getWithRelationsById(entryId) ?: return true
         val item = row.item
         val unit = row.unit
@@ -273,6 +302,8 @@ class ShoppingRepo(
                 unitId = if (dirtyUnit) unit?.remoteId else null,
                 unitName = if (dirtyUnit && unit != null && unit.remoteId == null) unit.name else null,
                 clearUnit = dirtyUnit && unit == null,
+                note = if (dirtyNote) item.note ?: "" else null,
+                priority = if (dirtyPriority) item.priority ?: TandoorShoppingListEntryPriority.NORMAL else null,
             )
         } != null
     }
