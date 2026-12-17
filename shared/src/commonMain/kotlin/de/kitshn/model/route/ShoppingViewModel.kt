@@ -13,6 +13,7 @@ import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryFood
 import de.kitshn.api.tandoor.model.shopping.TandoorSupermarketCategory
 import de.kitshn.json
 import de.kitshn.removeIf
+import de.kitshn.shopping.sortedByLearnedOrder
 import de.kitshn.ui.component.shopping.AdditionalShoppingSettingsChipRowState
 import de.kitshn.ui.component.shopping.chips.GroupingOptions
 import de.kitshn.ui.route.RouteParameters
@@ -23,6 +24,8 @@ import kitshn.shared.generated.resources.shopping_list_items_done
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import org.jetbrains.compose.resources.getString
 
 open class ShoppingListItemModel(
@@ -93,6 +96,25 @@ class ShoppingViewModel(
         }
     }
 
+    /**
+     * Teaches the learned shop order. Only checks made in shopping mode count, because
+     * that's where items are ticked off in the order they're picked up.
+     */
+    @OptIn(ExperimentalTime::class)
+    fun recordCheckToggle(entries: List<TandoorShoppingListEntry>, checked: Boolean) {
+        val supermarketId = additionalShoppingSettingsChipRowState.supermarket?.id
+        val foodIds = entries.map { it.food.id }.distinct()
+        if(checked) {
+            p.vm.learnedShoppingOrder.recordChecked(
+                supermarketId = supermarketId,
+                foodIds = foodIds,
+                now = Clock.System.now().toEpochMilliseconds()
+            )
+        } else {
+            p.vm.learnedShoppingOrder.recordUnchecked(supermarketId, foodIds)
+        }
+    }
+
     suspend fun update() {
         while(client == null) {
             delay(50)
@@ -112,9 +134,17 @@ class ShoppingViewModel(
         }
     }
 
+    private var learnedScores: Map<Int, Double> = emptyMap()
+
+    @OptIn(ExperimentalTime::class)
     suspend fun renderItems() {
         items.clear()
         if(entries.isEmpty()) return
+
+        learnedScores = p.vm.learnedShoppingOrder.scores(
+            supermarketId = additionalShoppingSettingsChipRowState.supermarket?.id,
+            now = Clock.System.now().toEpochMilliseconds()
+        )
 
         val supermarketCategoryIdToOrder =
             additionalShoppingSettingsChipRowState.supermarket?.category_to_supermarket?.associate {
@@ -329,6 +359,7 @@ class ShoppingViewModel(
         entries
             .onEach { foodIdMap[it.food.id] = it.food }
             .sortedBy { it.food.name.lowercase() }
+            .sortedByLearnedOrder(learnedScores) { it.food.id }
             .groupBy { it.food.id }
             .forEach { entry ->
                 foodIdMap[entry.key]?.let { food ->
