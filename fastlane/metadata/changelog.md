@@ -1,20 +1,21 @@
-### ✌️ kitshn 2.1.4
+### ✌️ kitshn 2.1.6
 
 #### 🐛 Fixed
-- Updated sign-in so it keeps working with upcoming Tandoor server versions
+- Fixed sign-in failing on iOS (#458)
+- Picking a recipe in a meal plan no longer messes up the servings (#451, #454 — thanks to @joeShuff)
+- Social media (TikTok/Instagram) AI import no longer fails on certain thumbnails
 
 ---
 
 <details><summary>Full commit list</summary>
 
 ```
-- fix(api/auth): replaced `api-token-auth` with the django-allauth headless api
-- fix(web/docs): update translate.md
-- fix(README.md): badge image heights in installation section
-- feat: update installation badges
-- feat: rebranding and moving to the kitshn-app org
+- fix(api/auth): django-allauth cookie parsing issue on iOS (resolved #458)
+- fix(import): tidy social-media thumbnail helper
+- fix(import): handle data: thumbnails in social-media AI import
+- fix: recipeID going to servings (resolved #451) (#454)
 ```
 
 </details>
 
-**Full Changelog**: https://github.com/aimok04/kitshn/compare/v2.1.3...v2.1.4
+**Full Changelog**: https://github.com/aimok04/kitshn/compare/v2.1.5...v2.1.6
