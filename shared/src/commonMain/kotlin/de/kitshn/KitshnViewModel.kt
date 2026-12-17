@@ -10,6 +10,7 @@ import androidx.navigation.NavHostController
 import co.touchlab.kermit.Logger
 import de.kitshn.api.tandoor.TandoorClient
 import de.kitshn.api.tandoor.TandoorCredentials
+import de.kitshn.shopping.LearnedShoppingOrder
 import de.kitshn.api.tandoor.TandoorRequestsError
 import de.kitshn.repo.FoodRepo
 import de.kitshn.repo.ShoppingListRepo
@@ -78,6 +79,10 @@ class KitshnViewModel(
     val isOnline: StateFlow<Boolean> = session.isOnline
 
     val favorites = FavoritesViewModel()
+
+    val learnedShoppingOrder by lazy {
+        LearnedShoppingOrder(LearnedShoppingOrder.SettingsStore(settings.settings))
+    }
 
     val uiState = UiStateModel()
 

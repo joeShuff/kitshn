@@ -201,6 +201,10 @@ fun RouteShoppingMode(
                                                             checked = !allChecked
                                                         )
                                                     }
+                                                    vm.recordCheckToggle(
+                                                        item.entries,
+                                                        checked = !allChecked
+                                                    )
                                                     hapticFeedback.performHapticFeedback(
                                                         HapticFeedbackType.SegmentTick
                                                     )
@@ -266,6 +270,7 @@ fun RouteShoppingMode(
                             checked = !allChecked
                         )
                     }
+                    vm.recordCheckToggle(entries, checked = !allChecked)
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 }
             },
