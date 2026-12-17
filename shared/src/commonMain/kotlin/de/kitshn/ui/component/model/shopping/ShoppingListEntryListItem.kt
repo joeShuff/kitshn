@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -40,8 +41,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.kitshn.TestTagRepository
@@ -49,6 +52,9 @@ import de.kitshn.api.tandoor.model.TandoorMealPlan
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingList
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntry
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryFood
+import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryPriority
+import de.kitshn.api.tandoor.model.shopping.combinedNotes
+import de.kitshn.api.tandoor.model.shopping.combinedPriority
 import de.kitshn.formatAmount
 import de.kitshn.ui.modifier.loadingPlaceHolder
 import de.kitshn.ui.selectionMode.SelectionModeState
@@ -59,6 +65,8 @@ import de.kitshn.ui.theme.playfairDisplay
 import kitshn.shared.generated.resources.Res
 import kitshn.shared.generated.resources.action_more
 import kitshn.shared.generated.resources.lorem_ipsum_short
+import kitshn.shared.generated.resources.shopping_list_entry_priority_optional
+import kitshn.shared.generated.resources.shopping_list_entry_priority_urgent
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -195,6 +203,8 @@ fun ShoppingListEntryListItem(
     }
 
     val allChecked = entries.all { it.checked }
+    val priority = entries.combinedPriority()
+    val notes = entries.combinedNotes()
 
     val hapticFeedback = LocalHapticFeedback.current
 
@@ -259,28 +269,44 @@ fun ShoppingListEntryListItem(
             null
         },
         headlineContent = {
-            if (enlarge) {
-                Text(
-                    text = if(usePluralName) food.plural_name ?: food.name else food.name,
-                    style = Typography().headlineMedium,
-                    fontFamily = playfairDisplay(),
-                    textDecoration = if(allChecked) {
-                        TextDecoration.LineThrough
-                    } else {
-                        TextDecoration.None
-                    }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if(priority == TandoorShoppingListEntryPriority.URGENT) Icon(
+                    Icons.Rounded.PriorityHigh,
+                    contentDescription = stringResource(Res.string.shopping_list_entry_priority_urgent),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(end = 4.dp).size(if(enlarge) 28.dp else 20.dp)
                 )
-            } else {
-                Text(
-                    text = if(usePluralName)
-                        food.plural_name ?: food.name
-                    else
-                        food.name,
-                    textDecoration = if(allChecked) {
-                        TextDecoration.LineThrough
-                    } else {
-                        TextDecoration.None
-                    }
+
+                if (enlarge) {
+                    Text(
+                        text = if(usePluralName) food.plural_name ?: food.name else food.name,
+                        style = Typography().headlineMedium,
+                        fontFamily = playfairDisplay(),
+                        textDecoration = if(allChecked) {
+                            TextDecoration.LineThrough
+                        } else {
+                            TextDecoration.None
+                        }
+                    )
+                } else {
+                    Text(
+                        text = if(usePluralName)
+                            food.plural_name ?: food.name
+                        else
+                            food.name,
+                        textDecoration = if(allChecked) {
+                            TextDecoration.LineThrough
+                        } else {
+                            TextDecoration.None
+                        }
+                    )
+                }
+
+                if(priority == TandoorShoppingListEntryPriority.OPTIONAL) Text(
+                    text = "(${stringResource(Res.string.shopping_list_entry_priority_optional)})",
+                    modifier = Modifier.padding(start = 8.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -328,6 +354,23 @@ fun ShoppingListEntryListItem(
                                 fontWeight = FontWeight.Medium
                             )
                         }
+                    }
+                }
+
+                notes.forEach { note ->
+                    Box(
+                        Modifier
+                            .padding(top = 8.dp, bottom = 8.dp)
+                            .height(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = note,
+                            fontStyle = FontStyle.Italic,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = if(enlarge) 20.sp else TextUnit.Unspecified,
+                            maxLines = 1
+                        )
                     }
                 }
             }

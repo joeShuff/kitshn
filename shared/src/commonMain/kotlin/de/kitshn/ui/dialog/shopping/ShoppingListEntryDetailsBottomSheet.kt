@@ -97,6 +97,7 @@ fun ShoppingListEntryDetailsBottomSheet(
     onCheck: (entries: List<TandoorShoppingListEntry>) -> Unit,
     onDelete: (entries: List<TandoorShoppingListEntry>) -> Unit,
     onChangeAmount: (entry: TandoorShoppingListEntry, amount: Double?) -> Unit,
+    onChangeNoteAndPriority: (entry: TandoorShoppingListEntry, note: String?, priority: String?) -> Unit = { _, _, _ -> },
     onChangeCategory: suspend (foodLocalId: Int, category: TandoorSupermarketCategory?) -> Unit,
     onClickMealplan: (mealplan: TandoorMealPlan) -> Unit,
     onClickRecipe: (recipe: TandoorRecipe) -> Unit,
@@ -343,7 +344,8 @@ fun ShoppingListEntryDetailsBottomSheet(
 
     ShoppingListEntryChangeDialog(
         state = shoppingListEntryChangeDialogState,
-        onChangeAmount = onChangeAmount
+        onChangeAmount = onChangeAmount,
+        onChangeNoteAndPriority = onChangeNoteAndPriority
     )
 
     TandoorRequestErrorHandler(categoryChangeRequestState)

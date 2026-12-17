@@ -490,7 +490,18 @@ fun RouteMainSubrouteShopping(
                         val newEntry = shoppingRepo.updateAmount(entry.id, amount)
                             ?: return@wrapRequest
 
-                        val idx = shoppingListEntryDetailsBottomSheetState.entries.indexOf(entry)
+                        val idx = shoppingListEntryDetailsBottomSheetState.entries.indexOfFirst { it.id == entry.id }
+                        if (idx >= 0) shoppingListEntryDetailsBottomSheetState.entries[idx] = newEntry
+                    }
+                }
+            },
+            onChangeNoteAndPriority = { entry, note, priority ->
+                coroutineScope.launch {
+                    actionRequestState.wrapRequest {
+                        val newEntry = shoppingRepo.updateNoteAndPriority(entry.id, note, priority)
+                            ?: return@wrapRequest
+
+                        val idx = shoppingListEntryDetailsBottomSheetState.entries.indexOfFirst { it.id == entry.id }
                         if (idx >= 0) shoppingListEntryDetailsBottomSheetState.entries[idx] = newEntry
                     }
                 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material3.Button
@@ -22,6 +23,7 @@ import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
@@ -43,6 +45,7 @@ import androidx.window.core.layout.WindowWidthSizeClass
 import co.touchlab.kermit.Logger
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingList
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntry
+import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryPriority
 import de.kitshn.api.tandoor.rememberTandoorRequestState
 import de.kitshn.handleTandoorRequestState
 import de.kitshn.repo.ShoppingRepo
@@ -50,13 +53,16 @@ import de.kitshn.ui.TandoorRequestErrorHandler
 import de.kitshn.ui.component.input.FoodSearchField
 import de.kitshn.ui.component.input.NumberField
 import de.kitshn.ui.component.input.UnitSearchField
+import de.kitshn.ui.component.shopping.ShoppingListEntryPrioritySelector
 import de.kitshn.ui.dialog.AdaptiveFullscreenDialog
 import kitshn.shared.generated.resources.Res
 import kitshn.shared.generated.resources.action_add
 import kitshn.shared.generated.resources.action_add_to_shopping
 import kitshn.shared.generated.resources.common_amount
 import kitshn.shared.generated.resources.common_food
+import kitshn.shared.generated.resources.common_note
 import kitshn.shared.generated.resources.common_unit
+import kitshn.shared.generated.resources.shopping_list_entry_note_hint
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -101,6 +107,8 @@ fun ShoppingListEntryCreationDialog(
     var food by remember { mutableStateOf<String?>(null) }
     var amount by remember { mutableStateOf<Int?>(null) }
     var unit by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf("") }
+    var priority by remember { mutableStateOf(TandoorShoppingListEntryPriority.NORMAL) }
 
     var isLoading by remember { mutableStateOf(false) }
 
@@ -119,7 +127,9 @@ fun ShoppingListEntryCreationDialog(
                         foodName = foodName,
                         amount = amount?.toDouble() ?: 0.0,
                         unitName = unit?.takeIf { it.isNotBlank() },
-                        shoppingLists = shoppingLists
+                        shoppingLists = shoppingLists,
+                        note = note,
+                        priority = priority
                     )
                 ) ?: return@wrapRequest
 
@@ -295,6 +305,27 @@ fun ShoppingListEntryCreationDialog(
                     Unit(1f)
                 }
             }
+
+            Spacer(Modifier.height(16.dp))
+
+            OutlinedTextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = note,
+                onValueChange = { note = it.take(256) },
+                singleLine = true,
+                leadingIcon = {
+                    Icon(Icons.AutoMirrored.Rounded.Notes, stringResource(Res.string.common_note))
+                },
+                label = { Text(stringResource(Res.string.common_note)) },
+                placeholder = { Text(stringResource(Res.string.shopping_list_entry_note_hint)) }
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            ShoppingListEntryPrioritySelector(
+                priority = priority,
+                onChange = { priority = it }
+            )
         }
 
         LaunchedEffect(Unit) {

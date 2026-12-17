@@ -85,11 +85,15 @@ class TandoorShoppingRoute(client: TandoorClient) : TandoorBaseRoute(client) {
         mealPlanId: Int? = null,
         listRecipeId: Long? = null,
         order: Long? = null,
-        checked: Boolean = false
+        checked: Boolean = false,
+        note: String? = null,
+        priority: String? = null
     ): TandoorShoppingListEntry {
         val data = buildJsonObject {
             put("amount", JsonPrimitive(amount))
             put("checked", JsonPrimitive(checked))
+            if (!note.isNullOrEmpty()) put("note", JsonPrimitive(note))
+            if (priority != null) put("priority", JsonPrimitive(priority))
             if (order != null) put("order", JsonPrimitive(order))
             if (mealPlanId != null) put("mealplan_id", JsonPrimitive(mealPlanId))
             if (listRecipeId != null) put("list_recipe", JsonPrimitive(listRecipeId))
@@ -168,9 +172,13 @@ class TandoorShoppingRoute(client: TandoorClient) : TandoorBaseRoute(client) {
         unitId: Int? = null,
         unitName: String? = null,
         clearUnit: Boolean = false,
+        note: String? = null,
+        priority: String? = null,
     ): TandoorShoppingListEntry {
         val data = buildJsonObject {
             if (amount != null) put("amount", JsonPrimitive(amount))
+            if (note != null) put("note", JsonPrimitive(note))
+            if (priority != null) put("priority", JsonPrimitive(priority))
             when {
                 clearUnit -> put("unit", kotlinx.serialization.json.JsonNull)
                 unitId != null || unitName != null -> put("unit", buildJsonObject {

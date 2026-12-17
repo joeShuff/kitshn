@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
@@ -47,7 +48,7 @@ import kotlinx.coroutines.IO
         SupermarketCategoryToSupermarketEntity::class,
         RepoMetaEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -94,8 +95,17 @@ fun getRoomDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase {
                 connection.execSQL("PRAGMA busy_timeout = 500")
             }
         })
+        .addMigrations(MIGRATION_1_2)
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
+}
+
+/** Adds the shopping entry note and priority (Tandoor shopping note/priority fields). */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE ShoppingItemEntity ADD COLUMN note TEXT")
+        connection.execSQL("ALTER TABLE ShoppingItemEntity ADD COLUMN priority TEXT")
+    }
 }
 
 expect fun AppDatabase.closeAndDelete()

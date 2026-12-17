@@ -37,7 +37,10 @@ class TandoorShoppingListEntry(
     var _checked: Boolean,
     val created_by: TandoorShoppingListEntryCreatedBy,
     val created_at: String? = null,
-    val list_recipe_data: TandoorShoppingListEntryListRecipeData? = null
+    val list_recipe_data: TandoorShoppingListEntryListRecipeData? = null,
+    /** Needs a Tandoor server with the shopping note/priority fields; older servers omit them. */
+    val note: String = "",
+    val priority: String = TandoorShoppingListEntryPriority.NORMAL
 ) {
     @Transient
     var client: TandoorClient? = null
@@ -69,6 +72,28 @@ class TandoorShoppingListEntry(
         }
     }
 }
+
+object TandoorShoppingListEntryPriority {
+    const val OPTIONAL = "OPTIONAL"
+    const val NORMAL = "NORMAL"
+    const val URGENT = "URGENT"
+}
+
+/** Urgent if any open entry is urgent; optional only if every open entry is optional. */
+fun List<TandoorShoppingListEntry>.combinedPriority(): String {
+    val relevant = filter { !it.checked }.ifEmpty { this }
+    return when {
+        relevant.any { it.priority == TandoorShoppingListEntryPriority.URGENT } ->
+            TandoorShoppingListEntryPriority.URGENT
+        relevant.isNotEmpty() && relevant.all { it.priority == TandoorShoppingListEntryPriority.OPTIONAL } ->
+            TandoorShoppingListEntryPriority.OPTIONAL
+        else -> TandoorShoppingListEntryPriority.NORMAL
+    }
+}
+
+/** Distinct, non-blank notes of these entries. */
+fun List<TandoorShoppingListEntry>.combinedNotes(): List<String> =
+    map { it.note.trim() }.filter { it.isNotEmpty() }.distinct()
 
 @Serializable
 data class TandoorShoppingListEntryFood(

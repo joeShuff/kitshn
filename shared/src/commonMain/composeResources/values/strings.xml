@@ -474,6 +474,11 @@
     <string name="shopping_list_dialog_clear_only_done">Only delete entries marked as » Done «</string>
     <string name="shopping_list_empty">There are currently no items on the shopping list.</string>
     <string name="shopping_list_items_done">Done</string>
+    <string name="shopping_list_entry_priority">Priority</string>
+    <string name="shopping_list_entry_priority_optional">Optional</string>
+    <string name="shopping_list_entry_priority_normal">Normal</string>
+    <string name="shopping_list_entry_priority_urgent">Urgent</string>
+    <string name="shopping_list_entry_note_hint">e.g. oat, 2L</string>
 
     <string name="shortcuts_new_instance_label_long">Create new instance</string>
     <string name="shortcuts_new_instance_label_short">New instance</string>

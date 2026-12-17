@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ElevatedAssistChip
@@ -24,10 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntry
+import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryPriority
 import de.kitshn.formatAmount
 import de.kitshn.parseTandoorDate
 import de.kitshn.toHumanReadableDateLabel
@@ -38,6 +41,8 @@ import kitshn.shared.generated.resources.action_edit_entry
 import kitshn.shared.generated.resources.action_mark_as_done
 import kitshn.shared.generated.resources.common_by
 import kitshn.shared.generated.resources.common_plural_portion
+import kitshn.shared.generated.resources.shopping_list_entry_priority_optional
+import kitshn.shared.generated.resources.shopping_list_entry_priority_urgent
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -115,6 +120,25 @@ fun IndividualShoppingListEntryDetailCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        if(entry.priority == TandoorShoppingListEntryPriority.URGENT) Icon(
+                            Icons.Rounded.PriorityHigh,
+                            contentDescription = stringResource(Res.string.shopping_list_entry_priority_urgent),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+
+                        if(entry.priority == TandoorShoppingListEntryPriority.OPTIONAL) Text(
+                            text = stringResource(Res.string.shopping_list_entry_priority_optional),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        if(entry.note.isNotBlank()) Text(
+                            text = entry.note,
+                            fontStyle = FontStyle.Italic,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
                         if(entry.amount != 0.0) ElevatedAssistChip(
                             label = {
                                 Text(

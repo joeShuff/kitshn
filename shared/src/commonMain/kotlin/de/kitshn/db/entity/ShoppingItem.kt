@@ -10,6 +10,7 @@ import de.kitshn.api.tandoor.model.shopping.TandoorShoppingList
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntry
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryCreatedBy
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryListRecipeData
+import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryPriority
 
 @Entity(
     foreignKeys = [
@@ -46,6 +47,8 @@ data class ShoppingItemEntity(
     val list_recipe_data: TandoorShoppingListEntryListRecipeData? = null,
     val meal_plan_id: Int? = null,
     val lastSyncError: String? = null,
+    val note: String? = null,
+    val priority: String? = null,
 )
 
 data class ShoppingItemWithRelations(
@@ -69,7 +72,9 @@ fun ShoppingItemWithRelations.toModel(): TandoorShoppingListEntry? {
         _checked = item.checked,
         created_by = item.created_by,
         created_at = item.created_at,
-        list_recipe_data = item.list_recipe_data
+        list_recipe_data = item.list_recipe_data,
+        note = item.note ?: "",
+        priority = item.priority ?: TandoorShoppingListEntryPriority.NORMAL
     )
 }
 
@@ -97,4 +102,6 @@ fun TandoorShoppingListEntry.toEntity(
     created_by = created_by,
     created_at = created_at,
     list_recipe_data = list_recipe_data,
+    note = note,
+    priority = priority,
 )

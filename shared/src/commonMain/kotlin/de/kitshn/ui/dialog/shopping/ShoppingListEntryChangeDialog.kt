@@ -1,5 +1,6 @@
 package de.kitshn.ui.dialog.shopping
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -18,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -31,12 +34,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntry
+import de.kitshn.api.tandoor.model.shopping.TandoorShoppingListEntryPriority
 import de.kitshn.ui.component.input.DoubleField
+import de.kitshn.ui.component.shopping.ShoppingListEntryPrioritySelector
 import kitshn.shared.generated.resources.Res
 import kitshn.shared.generated.resources.action_minus
 import kitshn.shared.generated.resources.action_plus
 import kitshn.shared.generated.resources.action_save
 import kitshn.shared.generated.resources.common_count
+import kitshn.shared.generated.resources.common_note
+import kitshn.shared.generated.resources.shopping_list_entry_note_hint
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -67,17 +74,32 @@ fun ShoppingListEntryChangeDialog(
     onChangeAmount: (
         entry: TandoorShoppingListEntry,
         amount: Double?
-    ) -> Unit
+    ) -> Unit,
+    onChangeNoteAndPriority: (
+        entry: TandoorShoppingListEntry,
+        note: String?,
+        priority: String?
+    ) -> Unit = { _, _, _ -> }
 ) {
     if(!state.shown.value) return
 
     val focusManager = LocalFocusManager.current
 
     var amount by remember { mutableStateOf(state.entry.value?.amount) }
+    var note by remember { mutableStateOf(state.entry.value?.note ?: "") }
+    var priority by remember {
+        mutableStateOf(state.entry.value?.priority ?: TandoorShoppingListEntryPriority.NORMAL)
+    }
 
     fun submit() {
         state.dismiss()
-        onChangeAmount(state.entry.value!!, amount)
+        val entry = state.entry.value!!
+        if(amount != entry.amount) onChangeAmount(entry, amount)
+
+        val newNote = note.trim().takeIf { it != entry.note }
+        val newPriority = priority.takeIf { it != entry.priority }
+        if(newNote != null || newPriority != null)
+            onChangeNoteAndPriority(entry, newNote, newPriority)
     }
 
     AlertDialog(
@@ -165,6 +187,25 @@ fun ShoppingListEntryChangeDialog(
                         menuContent = { }
                     )
                 }
+
+                Spacer(Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = note,
+                    onValueChange = { note = it.take(256) },
+                    singleLine = true,
+                    label = { Text(stringResource(Res.string.common_note)) },
+                    placeholder = { Text(stringResource(Res.string.shopping_list_entry_note_hint)) }
+                )
+
+                Spacer(Modifier.height(8.dp))
+
+                ShoppingListEntryPrioritySelector(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    priority = priority,
+                    onChange = { priority = it }
+                )
             }
         },
         confirmButton = {
