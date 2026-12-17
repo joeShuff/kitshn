@@ -80,6 +80,7 @@ import de.kitshn.ui.dialog.select.rememberSelectAIProviderDialogState
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsBytes
+import kotlin.io.encoding.Base64
 import kitshn.shared.generated.resources.Res
 import kitshn.shared.generated.resources.action_download
 import kitshn.shared.generated.resources.action_import
@@ -100,6 +101,9 @@ val SOCIAL_MEDIA_IMPORT_DOMAINS = listOf(
     "vm.tiktok.com",
     "www.tiktok.com"
 )
+
+private const val MAX_DATA_URL_CHARS = 15_000_000
+private const val MAX_THUMBNAIL_BYTES = 10 * 1024 * 1024
 
 @Composable
 fun rememberRecipeImportSocialMediaDialogState(): RecipeImportSocialMediaDialogState {
@@ -132,6 +136,53 @@ class RecipeImportSocialMediaDialogState(
 
     fun dismiss() {
         this.shown.value = false
+    }
+}
+
+/** Resolve a social-media thumbnail URL to bytes. Data URLs are decoded locally, anything non-http(s) is skipped. Returns null when unusable. */
+private suspend fun fetchSocialMediaImageBytes(imageUrl: String?): ByteArray? {
+    if(imageUrl.isNullOrBlank()) return null
+
+    if(imageUrl.startsWith("data:", ignoreCase = true)) {
+        return try {
+            val base64Payload = imageUrl.substringAfter(",", missingDelimiterValue = "")
+            if(base64Payload.isBlank()) return null
+            if(base64Payload.length > MAX_DATA_URL_CHARS) {
+                Logger.e("RecipeImportSocialMediaDialog.kt") {
+                    "Skipping oversized data: URL thumbnail (${base64Payload.length} chars)"
+                }
+                return null
+            }
+            Base64.decode(base64Payload.trim())
+        } catch(e: Exception) {
+            Logger.e("RecipeImportSocialMediaDialog.kt", e)
+            null
+        }
+    }
+
+    if(!(imageUrl.startsWith("http://", ignoreCase = true) ||
+            imageUrl.startsWith("https://", ignoreCase = true))
+    ) {
+        Logger.e("RecipeImportSocialMediaDialog.kt") {
+            "Skipping social-media thumbnail with unsupported scheme: ${imageUrl.take(64)}"
+        }
+        return null
+    }
+
+    val httpClient = HttpClient {
+        followRedirects = true
+    }
+    try {
+        val bytes = httpClient.get(imageUrl).bodyAsBytes()
+        if(bytes.size > MAX_THUMBNAIL_BYTES) {
+            Logger.e("RecipeImportSocialMediaDialog.kt") {
+                "Skipping oversized social-media thumbnail (${bytes.size} bytes)"
+            }
+            return null
+        }
+        return bytes
+    } finally {
+        httpClient.close()
     }
 }
 
@@ -232,12 +283,13 @@ fun RecipeImportSocialMediaDialog(
             }
 
             if(response.imageURL != null) {
-                val httpClient = HttpClient {
-                    followRedirects = true
+                val imageUrl = response.imageURL
+                try {
+                    state.data.uploadImage = fetchSocialMediaImageBytes(imageUrl)
+                } catch(e: Exception) {
+                    Logger.e("RecipeImportSocialMediaDialog.kt", e)
+                    state.data.uploadImage = null
                 }
-
-                val imageBytes = httpClient.get(response.imageURL).bodyAsBytes()
-                state.data.uploadImage = imageBytes
             }
 
             state.recipeDescription = response.description ?: ""

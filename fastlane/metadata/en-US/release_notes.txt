@@ -1,2 +1,4 @@
-Fixed
-- Updated sign-in so it keeps working with upcoming Tandoor server versions
+🐛 Fixed
+- Fixed sign-in failing on iOS
+- Picking a recipe in a meal plan no longer messes up the servings
+- Social media (TikTok/Instagram) AI import no longer fails on certain thumbnails
